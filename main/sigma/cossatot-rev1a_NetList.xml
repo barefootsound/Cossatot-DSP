@@ -1,0 +1,109 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- *
+ * This software is distributed in the hope that it will be useful,
+ * but is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+ * CONDITIONS OF ANY KIND, without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * This software may only be used to program products purchased from
+ * Analog Devices for incorporation by you into audio products that
+ * are intended for resale to audio product end users. This software
+ * may not be distributed whole or in any part to third parties.
+ *
+ * Copyright © 2026 Analog Devices, Inc. All rights reserved.
+ */
+-->
+<!--NetList XML file-->
+<NetList>
+    <IC name=" IC 1 " type="DSPSigma100">
+        <Schematic>
+            <Algorithm name="ICSigma100In1" friendlyname="170x\140x input " cell="Input1 " location="{X=87, Y=507} " Growth="10 " GrowthB="0 " FS="96000">
+                <Link pin="O_C618_A0_P1_out" dir="out" link="Link7" />
+                <Link pin="O_C618_A0_P2_out" dir="out" link="Link8" />
+                <Link pin="O_C618_A0_P3_out" dir="out" link="Link0" />
+            </Algorithm>
+            <Algorithm name="EQ1940Invert2" friendlyname="Invert " cell="BT_Inv " location="{X=204, Y=569} " Growth="0 " GrowthB="0">
+                <Link pin="I_C159_A0_P1_in" dir="in" link="Link0" />
+                <Link pin="O_C159_A0_P2_out" dir="out" link="Link9" />
+            </Algorithm>
+            <Algorithm name="MuteNoSlewAlg1" friendlyname="No Slew (Standard) " cell="BST_Mute " location="{X=204, Y=411} " Growth="1 " GrowthB="0">
+                <Link pin="I_C117_A0_P1_in" dir="in" link="Link7" />
+                <Link pin="O_C117_A0_P2_out" dir="out" link="Link20" />
+            </Algorithm>
+            <Algorithm name="MuteNoSlewAlg2" friendlyname="No Slew (Standard) " cell="LFE_Mute " location="{X=206, Y=505} " Growth="1 " GrowthB="0">
+                <Link pin="I_C22_A0_P1_in" dir="in" link="Link8" />
+                <Link pin="O_C22_A0_P2_out" dir="out" link="Link11" />
+            </Algorithm>
+            <Algorithm name="EQ1940SingleS1" friendlyname="1 Channel - Single Precision " cell="LFE_Filter1 " location="{X=262, Y=485} " Growth="1 " GrowthB="0">
+                <Link pin="I_C37_A0_P1_in" dir="in" link="Link11" />
+                <Link pin="O_C37_A0_P2_out" dir="out" link="Link12" />
+            </Algorithm>
+            <Algorithm name="FistOrderSingle1" friendlyname="1st order filter " cell="BST_Filter " location="{X=266, Y=372} " Growth="1 " GrowthB="0">
+                <Link pin="I_C0_A0_P1_in" dir="in" link="Link20" />
+                <Link pin="O_C0_A0_P2_out" dir="out" link="Link19" />
+            </Algorithm>
+            <Algorithm name="EQ1940SingleS3" friendlyname="1 Channel - Single Precision " cell="LFE_Filter2 " location="{X=356, Y=485} " Growth="1 " GrowthB="0">
+                <Link pin="I_C230_A0_P1_in" dir="in" link="Link12" />
+                <Link pin="O_C230_A0_P2_out" dir="out" link="Link13" />
+            </Algorithm>
+            <Algorithm name="ThreeChanXMixer1940Alg1" friendlyname="3 Channel X Mixer " cell="INPUT_Mixer " location="{X=502, Y=424} " Growth="1 " GrowthB="0">
+                <Link pin="I_C170_A0_P1_in" dir="in" link="Link19" />
+                <Link pin="I_C170_A0_P2_in" dir="in" link="Link13" />
+                <Link pin="I_C170_A0_P3_in" dir="in" link="Link9" />
+                <Link pin="O_C170_A0_P4_out" dir="out" link="Link10" />
+            </Algorithm>
+            <Algorithm name="Gain1940AlgNS2" friendlyname="Gain (no slew) " cell="LFE_LVL " location="{X=611, Y=494} " Growth="0 " GrowthB="0">
+                <Link pin="I_C47_A0_P1_in" dir="in" link="Link10" />
+                <Link pin="O_C47_A0_P2_out" dir="out" link="Link6" />
+            </Algorithm>
+            <Algorithm name="PEQ1Chan4" friendlyname="PEQ1Chan - Double Precision " cell="MemeEQ " location="{X=684, Y=500.5917} " Growth="1 " GrowthB="0">
+                <Link pin="I_C7_A0_P1_in" dir="in" link="Link6" />
+                <Link pin="O_C7_A0_P2_out" dir="out" link="Link14" />
+            </Algorithm>
+            <Algorithm name="HilbertAlg1" friendlyname="Hilbert " cell="H(t) " location="{X=742, Y=502} " Growth="0 " GrowthB="0">
+                <Link pin="I_C205_A0_P1_in" dir="in" link="Link14" />
+                <Link pin="O_C205_A0_P2_out" dir="out" link="Link15" />
+                <Link pin="O_C205_A0_P3_out" dir="out" link="Link16" />
+            </Algorithm>
+            <Algorithm name="monoMuxSwSlew1" friendlyname="Mono SW Slew " cell="H(t)_Select " location="{X=823, Y=495} " Growth="2 " GrowthB="0">
+                <Link pin="I_C340_A0_P2_in" dir="in" link="Link15" />
+                <Link pin="I_C340_A0_P3_in" dir="in" link="Link16" />
+                <Link pin="O_C340_A0_P1_out" dir="out" link="Link17" />
+            </Algorithm>
+            <Algorithm name="EQ1940Single1" friendlyname="1 Channel - Double Precision " cell="H0_Filter " location="{X=887, Y=487} " Growth="1 " GrowthB="0">
+                <Link pin="I_C316_A0_P1_in" dir="in" link="Link17" />
+                <Link pin="O_C316_A0_P2_out" dir="out" link="Link18" />
+            </Algorithm>
+            <Algorithm name="limiterAlg3" friendlyname="Limiter with Indicator " cell="LFE_Limiter " location="{X=999, Y=465} " Growth="0 " GrowthB="0">
+                <Link pin="I_C224_A0_P1_in" dir="in" link="Link18" />
+                <Link pin="O_C224_A0_P2_out" dir="out" link="Link21" />
+                <Link pin="O_C224_A0_P3_out" dir="out" link="Link1" />
+            </Algorithm>
+            <Algorithm name="GPOAlg1" friendlyname="General Purpose Output 100 " cell="LED " location="{X=1203, Y=524} " Growth="0 " GrowthB="0">
+                <Link pin="I_C168_A0_P1_in" dir="in" link="Link1" />
+            </Algorithm>
+            <Algorithm name="MultCtrlDelGrowAlg1" friendlyname="Del_Grow " cell="LFE0_Delay " location="{X=1197, Y=342} " Growth="1 " GrowthB="0">
+                <Link pin="I_C1_A0_P1_in" dir="in" link="Link21" />
+                <Link pin="O_C1_A0_P2_out" dir="out" link="Link2" />
+            </Algorithm>
+            <Algorithm name="MultCtrlDelGrowAlg2" friendlyname="Del_Grow " cell="LFE1_Delay " location="{X=1201, Y=433} " Growth="1 " GrowthB="0">
+                <Link pin="I_C4_A0_P1_in" dir="in" link="Link21" />
+                <Link pin="O_C4_A0_P2_out" dir="out" link="Link5" />
+            </Algorithm>
+            <Algorithm name="EQ1940Invert1" friendlyname="Invert " cell="LFE0_Inv " location="{X=1335, Y=347} " Growth="0 " GrowthB="0">
+                <Link pin="I_C77_A0_P1_in" dir="in" link="Link2" />
+                <Link pin="O_C77_A0_P2_out" dir="out" link="Link3" />
+            </Algorithm>
+            <Algorithm name="EQ1940Invert3" friendlyname="Invert " cell="LFE1_Inv " location="{X=1337, Y=433} " Growth="0 " GrowthB="0">
+                <Link pin="I_C88_A0_P1_in" dir="in" link="Link5" />
+                <Link pin="O_C88_A0_P2_out" dir="out" link="Link4" />
+            </Algorithm>
+            <Algorithm name="ICSigma100Out2" friendlyname="170x\140x output " cell="LFE0_Output " location="{X=1416, Y=363} " Growth="0 " GrowthB="0">
+                <Link pin="I_C136_A0_P1_in" dir="in" link="Link3" />
+            </Algorithm>
+            <Algorithm name="ICSigma100Out1" friendlyname="170x\140x output " cell="LFE1_Output " location="{X=1412, Y=446} " Growth="0 " GrowthB="0">
+                <Link pin="I_C874_A0_P1_in" dir="in" link="Link4" />
+            </Algorithm>
+        </Schematic>
+    </IC>
+</NetList>
