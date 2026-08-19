@@ -10,18 +10,18 @@ if(NOT EXISTS "/home/abram/esp/esp-idf-v4.4.8/components/bootloader/subproject")
   file(MAKE_DIRECTORY "/home/abram/esp/esp-idf-v4.4.8/components/bootloader/subproject")
 endif()
 file(MAKE_DIRECTORY
-  "/home/abram/code/barefoot/Cossatot-DSP/build/bootloader"
-  "/home/abram/code/barefoot/Cossatot-DSP/build/bootloader-prefix"
-  "/home/abram/code/barefoot/Cossatot-DSP/build/bootloader-prefix/tmp"
-  "/home/abram/code/barefoot/Cossatot-DSP/build/bootloader-prefix/src/bootloader-stamp"
-  "/home/abram/code/barefoot/Cossatot-DSP/build/bootloader-prefix/src"
-  "/home/abram/code/barefoot/Cossatot-DSP/build/bootloader-prefix/src/bootloader-stamp"
+  "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/bootloader"
+  "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/bootloader-prefix"
+  "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/bootloader-prefix/tmp"
+  "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/bootloader-prefix/src/bootloader-stamp"
+  "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/bootloader-prefix/src"
+  "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/bootloader-prefix/src/bootloader-stamp"
 )
 
 set(configSubDirs )
 foreach(subDir IN LISTS configSubDirs)
-    file(MAKE_DIRECTORY "/home/abram/code/barefoot/Cossatot-DSP/build/bootloader-prefix/src/bootloader-stamp/${subDir}")
+    file(MAKE_DIRECTORY "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/bootloader-prefix/src/bootloader-stamp/${subDir}")
 endforeach()
 if(cfgdir)
-  file(MAKE_DIRECTORY "/home/abram/code/barefoot/Cossatot-DSP/build/bootloader-prefix/src/bootloader-stamp${cfgdir}") # cfgdir has leading slash
+  file(MAKE_DIRECTORY "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/bootloader-prefix/src/bootloader-stamp${cfgdir}") # cfgdir has leading slash
 endif()

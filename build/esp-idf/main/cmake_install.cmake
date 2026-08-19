@@ -1,4 +1,4 @@
-# Install script for directory: /home/abram/code/barefoot/Cossatot-DSP/main
+# Install script for directory: /media/engineering/Electronics/ESP32/Cossatot-DSP/main
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

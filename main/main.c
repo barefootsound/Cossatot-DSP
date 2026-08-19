@@ -1,6 +1,6 @@
 /*--------------------------------------------------------------------------
 Program: Cossatot DSP Firmware (LFE Gen2 @ 96 kHz)
-Version: v1.0.260622
+Version: v1.0.260727
 Purpose: ESP32 Firmware for use with ADAU1701 DSP.
 
 Author: Abram Morphew
@@ -83,7 +83,7 @@ static const char *TAG = "MAIN";
 #define I2C_MASTER_RX_BUF_DISABLE 0 /*!< I2C master doesn't need buffer */
 
 // ADAU1701 Parameters
-#define DSP_PROG_VER 26062201			// DSP Program compilation date + build number
+#define DSP_PROG_VER 26081801			// DSP Program compilation date + build number
 #define I2C_ADAU1701_WRITE 0x68
 #define I2C_ADAU1701_READ 0x69
 #define I2C_EEPROM_WRITE 0xA0
@@ -125,7 +125,6 @@ static const char *TAG = "MAIN";
 #define FLTR_SEL_MASK		 0b01000
 
 // WIFI SoftAP parameters
-#define EXAMPLE_ESP_MAXIMUM_RETRY 99999999999
 #define WIFI_CONNECTED_BIT BIT0
 #define WIFI_FAIL_BIT BIT1
 #define RAW_PKT_QUEUE_SIZE 32
@@ -320,6 +319,9 @@ char tx_flag = 0;
 int sock = 0;
 char tcp_status = 0;
 int voice_sel = 0;
+int bst_en = 1;
+int lfe_en = 1;
+int sublvl = 0;
 char mute_status = 1;						 // initialize in a mute state
 int limiter_status = 0;					 // Limiter status variable
 int limiter_led_delay = 15; 		 // Limiter LED delay variable in ms
@@ -1710,6 +1712,7 @@ void set_dsp_gain_level(int ch, double db) {
 			xvol = db;
 			break;
 	}
+
 	free(nvs_name);
   return;
 }
@@ -2222,8 +2225,12 @@ void dsp_mute(led_mode_t mode) {
 void dsp_unmute() {
   gpio_set_level(GPIO_OUTPUT_MUTE, 1); // Pull the MUTE line HIGH
   led_ctl(LED_MODE_GREEN);
-  i2c_dsp_param_write(1, MOD_BST_MUTE_MUTENOSLEWALG1MUTE_ADDR, DSP_HIGH); // un-Mute the HF output in the DSP
-  i2c_dsp_param_write(1, MOD_LFE_MUTE_MUTENOSLEWALG2MUTE_ADDR, DSP_HIGH); // un-Mute the WFR output in the DSP
+	if (bst_en > 0) {
+		i2c_dsp_param_write(1, MOD_BST_MUTE_MUTENOSLEWALG1MUTE_ADDR, DSP_HIGH); // un-Mute the HF output in the DSP
+	}
+	if (lfe_en > 0) {
+	  i2c_dsp_param_write(1, MOD_LFE_MUTE_MUTENOSLEWALG2MUTE_ADDR, DSP_HIGH); // un-Mute the WFR output in the DSP
+	}																																					
 }
 
 void dsp_load_prog(char *buff, int size) {
@@ -2349,17 +2356,6 @@ void print_dsp_filters(int select) {
       case 0:
         strcpy(nvs_prefix, "HiFi");
         break;
-      case 3:
-        strcpy(nvs_prefix, "Flat");
-        break;
-      case 1:
-        strcpy(nvs_prefix, "OldScl");
-        break;
-      case 2:
-        strcpy(nvs_prefix, "Cube");
-        break;
-      default:
-        sprintf(nvs_prefix, "EQ%dN", (int)select);
       }
 
       sprintf(tmpstr, "%d", i);
@@ -2794,7 +2790,7 @@ void print_dsp_info(void) {
     err = nvs_get_i32(my_handle, nvs_name, &value);
     switch (err) {
     case ESP_OK:
-      ESP_LOGW(NVS_TAG, "%s (0):\t %d", nvs_name, value);
+      ESP_LOGW(NVS_TAG, "%s (0):\t %06d", nvs_name, value);
       break;
     case ESP_ERR_NVS_NOT_FOUND:
       if (debug) {
@@ -3236,7 +3232,12 @@ int get_level_sw_type() {
 
 void dsp_level_select(double level) {
   double vol = 0; 
-	vol = pow(10, (((double)((xvol + sw_current_level + sw_gain_adj) + level) / 20)));
+	if (dim_enable == 1) {
+		current_level = xvol + sw_current_level + sw_gain_adj - 20 + level;
+	} else {
+		current_level = xvol + sw_current_level + sw_gain_adj + level;
+	}
+	vol = pow(10, (((double)(current_level) / 20)));
   i2c_dsp_param_write(1, MOD_LFE_LVL_GAIN1940ALGNS2_ADDR, fixtoint(vol));
   if (debug) {
      ESP_LOGI(DSP_TAG, "Level set to: %f dB", level);
@@ -3259,10 +3260,7 @@ void dsp_dim_enable(char en) {
 }
 
 void dsp_level_init() {
-	int bst_en = 1;
-	int lfe_en = 1;
 	int fltr_sel = 0;
-	int sublvl = 0;
   int gp0 = 0;
   int gp1 = 0;
   int gp2 = 0;
@@ -3363,7 +3361,7 @@ void dsp_level_init() {
 
 	bst_en = (BST_EN_MASK & val) >> 1;
 	if (debug) { ESP_LOGI(GPIO_TAG, "BST Enable: %d", bst_en); }
-	if (lfe_en == 0) {
+	if (bst_en == 0) {
 		i2c_dsp_param_write(1, MOD_BST_MUTE_MUTENOSLEWALG1MUTE_ADDR, DSP_LOW); // Mute the BST output in the DSP
 	} else {																																									 
 		i2c_dsp_param_write(1, MOD_BST_MUTE_MUTENOSLEWALG1MUTE_ADDR, DSP_HIGH); // Un-Mute the BST output in the DSP
@@ -3396,8 +3394,9 @@ void dsp_level_init() {
 	}
   
 	load_dsp_phase_adj();
-  dsp_level_select((double)xvol + sw_current_level + sw_gain_adj);
-	current_level = sw_current_level;
+  //dsp_level_select((double)xvol + sw_current_level + sw_gain_adj);
+	dsp_level_select(0); 
+	//current_level = sw_current_level;
 }
 
 void dsp_invert_channel(int ch, int invert) {
@@ -3512,6 +3511,7 @@ void nvs_load_parameters(esp_err_t err) {
   int speaker = 0;
   int pn = 0;
   int channels = 0;
+  int region = 0;
   int calibration = 0;
   int lfe0_delay = 1; // min delay is 1 sample
   int lfe1_delay = 1;
@@ -3743,6 +3743,24 @@ void nvs_load_parameters(esp_err_t err) {
           ESP_LOGI(NVS_TAG, "Write complete: %s = %d", nvs_name, 20260622);
         }
       }
+      break;
+    default:
+      if (debug) {
+        ESP_LOGE(NVS_TAG, "Error (%s) reading!", esp_err_to_name(err));
+      }
+    }
+
+    strcpy(nvs_name, "Region");
+    err = nvs_get_i32(my_handle, nvs_name, &region);
+    switch (err) {
+    case ESP_OK:
+      ESP_LOGW(NVS_TAG, "%s (6):\t %d", nvs_name, region);
+      break;
+    case ESP_ERR_NVS_NOT_FOUND:
+      if (debug) {
+        ESP_LOGE(NVS_TAG, "%s: not initialized", nvs_name);
+      }
+      err = nvs_set_i32(my_handle, nvs_name, 0);
       break;
     default:
       if (debug) {
@@ -4034,6 +4052,7 @@ void nvs_load_parameters(esp_err_t err) {
           strcpy(nvs_mode, "HiFi");
           strcpy(nvs_prefix, "HiFi");
           break;
+					/*
         case 2:
           strcpy(nvs_mode, "Flat");
           strcpy(nvs_prefix, "Flat");
@@ -4052,6 +4071,7 @@ void nvs_load_parameters(esp_err_t err) {
               (c - 1)); // Extensible custom EQ settings above MEME settings 0-3
           strcpy(nvs_prefix, nvs_mode);
           break;
+					*/
         }
 
         sprintf(tmpstr, "%d", i);
@@ -4397,6 +4417,156 @@ void nvs_load_parameters(esp_err_t err) {
   return;
 }
 
+void dsp_voice_select(int select) {
+  nvs_handle_t my_handle;
+  esp_err_t err = nvs_open("storage", NVS_READWRITE, &my_handle);
+  char *nvs_name = malloc(128);
+  char *nvs_prefix = malloc(36);
+  char *tmpstr = malloc(36);
+  char *voice = malloc(36);
+  double multiplier = 1e3; // multiplier for decimal values to be written to NVS
+
+  int offset = MOD_MEMEEQ_ALG0_STAGE0_B0_ADDR; // memory address offset
+  int addr = 0;
+  double gain = 0; // this will be the linear gain paramter in dB
+
+  // Parametric EQ Filter coefficients
+  int coeff[5] = {0, 0, 0, 0, 0}; // {b0, b1, b2, a1, a2}
+
+  int32_t f0;    // Filter corner frequency
+  int32_t q;     // Reminder: Q = 1 * 1000 for NVS storage.
+  int32_t boost; // Level boost at corner frequency
+  /*
+  int32_t dst_lvl;                                    // Distortion level (dB)
+  int32_t dst_f0;                                     // Distortion 2nd Order
+  LPF corner frequency (Hz) int32_t dst_mute; // Distortion mute (1 = Mute, 0 =
+  Unmute)
+  */
+
+  if ((select < 0) || (select > DSP_MEME_VOICES)) {
+    if (debug) {
+      ESP_LOGE(NVS_TAG, "Invalid voice selection.");
+    }
+  } else {
+		// Valid mode, so set the global variable
+		voice_sel = select;
+	}
+
+  // Select voice and load distortion characteristics
+  switch (select) {
+  case 0:
+    strcpy(voice, "HiFi");
+    // i2c_dsp_param_write(1, MOD_SPOC_MUTE_MUTENOSLEWALG6MUTE_ADDR, DSP_HIGH);
+    // // UnMute the SPOC output in the DSP
+    break;
+  }
+
+  // ---- Load EQ Filter Parameters ---- //
+  if (debug) {
+    ESP_LOGI(DSP_TAG, "Loading MEME Mode: %s", voice);
+  }
+  for (int i = 1; i <= DSP_MEME_FILTERS; i++) {
+
+    // Load Voice parameters from NVS
+    strcpy(nvs_prefix, voice);
+    sprintf(tmpstr, "%d", i);
+    strcat(nvs_prefix, tmpstr); // Should be something like "TweakEQ1" here
+
+    strcpy(nvs_name, nvs_prefix);
+    strcat(nvs_name, "_f0"); // start with the frequency
+    err = nvs_get_i32(my_handle, nvs_name, &f0);
+    switch (err) {
+    case ESP_OK:
+      break;
+    case ESP_ERR_NVS_NOT_FOUND:
+      if (debug) {
+        ESP_LOGE(NVS_TAG, "%s: not initialized", nvs_name);
+      }
+      if (i == 1) {
+        f0 = 10; // Filter 1 is HPF
+      } else if (i == 10) {
+        if (AUDIO_SAMPLE_RATE == 96000) { // Filter 10 is LPF
+          f0 = 40000;
+        } else {
+          f0 = 23000;
+        }
+      } else {
+        f0 = 1000; // Filters 2 -9 are Peak EQ
+      }
+
+      break;
+    default:
+      if (debug) {
+        ESP_LOGE(NVS_TAG, "Error (%s) reading!", esp_err_to_name(err));
+      }
+    }
+
+    strcpy(nvs_name, nvs_prefix);
+    strcat(nvs_name, "_q"); // next get Q value
+    err = nvs_get_i32(my_handle, nvs_name, &q);
+    switch (err) {
+    case ESP_OK:
+      break;
+    case ESP_ERR_NVS_NOT_FOUND:
+      if (debug) {
+        ESP_LOGE(NVS_TAG, "%s: not initialized", nvs_name);
+      }
+      q = 1000;
+      break;
+    default:
+      if (debug) {
+        ESP_LOGE(NVS_TAG, "Error (%s) reading!", esp_err_to_name(err));
+      }
+    }
+
+    strcpy(nvs_name, nvs_prefix);
+    strcat(nvs_name, "_boost"); // now grab the boost value
+    err = nvs_get_i32(my_handle, nvs_name, &boost);
+    switch (err) {
+    case ESP_OK:
+      if (debug) {
+        // Load the filter values into an array.
+        // ESP_LOGW(UART_TAG, "%s: \t %d Hz   \t Q: %.3f \t Gain: %0.3f dB\t
+        // Boost: %.3f dB", nvs_prefix, f0, (double) (q / multiplier), (double)
+        // 0, (double) (boost / multiplier));
+      }
+      break;
+    case ESP_ERR_NVS_NOT_FOUND:
+      if (debug) {
+        ESP_LOGE(NVS_TAG, "%s: not initialized", nvs_name);
+      }
+      boost = 0;
+      break;
+    default:
+      if (debug) {
+        ESP_LOGE(NVS_TAG, "Error (%s) reading!", esp_err_to_name(err));
+      }
+    }
+
+    // Let's calculate the coefficients and load them into in the SafeWrite
+    // registers
+    addr = ((i * 5) - 5) + offset;
+
+    // Write MEME filter information to DSP
+    if (i == 1) { // 2nd Order Butterworth Highpass filter
+      butter12_hpf(coeff, f0, gain);
+    } else if ((i > 1) && (i < DSP_MEME_FILTERS)) { // PeakEQ filters
+      peak_eq(coeff, f0, (q / multiplier), 0, (boost / multiplier));
+    } else if (i == DSP_MEME_FILTERS) { // 2nd Order Butterworth Lowpass filter
+      butter12_lpf(coeff, f0, gain);
+    }
+
+    i2c_dsp_filter_write(1, addr, coeff, 5);
+  }
+
+  nvs_close(my_handle);
+  free(nvs_name);
+  free(nvs_prefix);
+  free(tmpstr);
+  free(voice);
+  return;
+}
+
 esp_err_t nvs_read_int(const char *name, int type) {
     esp_err_t err;
     nvs_handle_t nvs;
@@ -4612,10 +4782,7 @@ static void gpio_task(void *arg) {
   int gp2 = 0;
   int gp3 = 0;
   int pos = 0;
-	int bst_en = 1;
-	int lfe_en = 1;
 	int fltr_sel = 0;
-	int sublvl = 0;
   int level = 0;
   int temp = 0;
   int flag = 0;
@@ -4693,8 +4860,9 @@ static void gpio_task(void *arg) {
 					}
 
 					if (dsp_status == 1) {
-						dsp_level_select(xvol + sw_current_level + sw_gain_adj);
-						current_level = xvol + sw_current_level + sw_gain_adj;
+						dsp_level_select(0); // always 0 since sw_gain_adj is included in dsp_level_select
+						//current_level = xvol + sw_current_level + sw_gain_adj;
+						if (debug) { ESP_LOGI(GPIO_TAG, "XVOL: %f dB SW: %f dB LVL: %f dB", (double) xvol, (double) sw_current_level, (double) sw_gain_adj); }
 					}
 				}
 
@@ -4808,8 +4976,8 @@ static void gpio_task(void *arg) {
         }
 				sw_current_level = db;
         if (dsp_status == 1) {
-          dsp_level_select(xvol + sw_current_level + sw_gain_adj);
-					current_level = xvol + sw_current_level + sw_gain_adj;
+          dsp_level_select(0);		// xvol, sw_current_level and sw_gain_adj all included 
+					// current_level = xvol + sw_current_level + sw_gain_adj;
         }
         if (debug) {
           ESP_LOGI(GPIO_TAG, "Level Select: %0.1f dB", db);
@@ -5279,20 +5447,20 @@ static void ble_tx_test_task(void *pvParameter) {
 
 static void ble_rx_test_task(void *pvParameter) {
 	char uart_output[128] = {0};
-    ESP_LOGI(BT_TAG, "Checking VHCI host availability for LE Receiver Test...");
-    sprintf(uart_output, "Checking VHCI host availability for LE Receiver Test...\n\r");
+  ESP_LOGI(BT_TAG, "Checking VHCI host availability for LE Receiver Test...");
+  sprintf(uart_output, "Checking VHCI host availability for LE Receiver Test...\n\r");
 	uart_write_bytes(EX_UART_NUM, (const char *)uart_output, sizeof(uart_output));
 
-    // Wait until the VHCI host is ready to send HCI commands.
-    while (!esp_vhci_host_check_send_available()) {
-        vTaskDelay(pdMS_TO_TICKS(100));
-    }
+  // Wait until the VHCI host is ready to send HCI commands.
+  while (!esp_vhci_host_check_send_available()) {
+		vTaskDelay(pdMS_TO_TICKS(100));
+  }
 
-    // Choose the desired BLE channel for the receiver test.
-    // Valid channels are 0 through 39. If you wish to test on one of the
-    // advertisement channels, remember that advertisement channels are 37, 38, or 39.
+  // Choose the desired BLE channel for the receiver test.
+  // Valid channels are 0 through 39. If you wish to test on one of the
+  // advertisement channels, remember that advertisement channels are 37, 38, or 39.
 
-    ESP_LOGI(BT_TAG, "VHCI is available. Sending LE Receiver Test command on channel %d", ble_rx_channel);
+  ESP_LOGI(BT_TAG, "VHCI is available. Sending LE Receiver Test command on channel %d", ble_rx_channel);
 	sprintf(uart_output, "VHCI is available. Sending LE Receiver Test command on channel %d\n\r", ble_rx_channel);
 	uart_write_bytes(EX_UART_NUM, (const char *)uart_output, sizeof(uart_output));
 
@@ -5306,20 +5474,20 @@ static void ble_rx_test_task(void *pvParameter) {
     uint8_t hci_cmd[] = { 0x01, 0x1D, 0x20, 0x01, ble_rx_channel };
 
     // Send the HCI command packet.
-    esp_vhci_host_send_packet(hci_cmd, sizeof(hci_cmd));
-    ESP_LOGI(BT_TAG, "LE Receiver Test command sent. Device is now in continuous RX mode on channel %d.", ble_rx_channel);
-    sprintf(uart_output, "LE Receiver Test command sent. Device is now in continuous RX mode on channel %d.\n\r", ble_rx_channel);
+  esp_vhci_host_send_packet(hci_cmd, sizeof(hci_cmd));
+  ESP_LOGI(BT_TAG, "LE Receiver Test command sent. Device is now in continuous RX mode on channel %d.", ble_rx_channel);
+  sprintf(uart_output, "LE Receiver Test command sent. Device is now in continuous RX mode on channel %d.\n\r", ble_rx_channel);
 	uart_write_bytes(EX_UART_NUM, (const char *)uart_output, sizeof(uart_output));
 
-    // At this point, the BLE controller is in receiver test mode.
-    // Note: The standard behavior is to count received packets. Data "decoding" isn't provided
-    // via the public API—results are typically returned after issuing the LE Test End command.
-    // If you require detailed decoding, you would need to process HCI events in your VHCI callback.
+  // At this point, the BLE controller is in receiver test mode.
+  // Note: The standard behavior is to count received packets. Data "decoding" isn't provided
+  // via the public API—results are typically returned after issuing the LE Test End command.
+  // If you require detailed decoding, you would need to process HCI events in your VHCI callback.
 
-    // Remain in test mode indefinitely.
-    while (1) {
-        vTaskDelay(pdMS_TO_TICKS(100));
-    }
+  // Remain in test mode indefinitely.
+  while (1) {
+      vTaskDelay(pdMS_TO_TICKS(100));
+  }
 }
 
 /* ================================================== */
@@ -5498,7 +5666,7 @@ void wifi_start(const char *ssid, const char *password) {
 		beacon_start();
 		// Let's start up the ol' TCP server if in debug mode (for now just starting it)
     // if (debug) { 
-		xTaskCreate(tcp_cli_task, "tcp_cli", 8192, (void*)AF_INET, 5, NULL);
+		xTaskCreate(tcp_cli_task, "tcp_cli", 16384, (void*)AF_INET, 5, NULL);
 		// }
 
     if (debug) {
@@ -7004,18 +7172,20 @@ char *cli(char *rx_buffer) {
   // e.g. DIM [BOOL]
   } else if (strcmp(cmd, "DIM") == 0) {
     if (param[0] >= 1) { 
-			dsp_level_select(current_level - 20);
+			dim_enable = 1;
+			dsp_level_select(0);	// -20dB offset handled by dsp_level_select()
 			led_ctl(LED_MODE_DIM);
 		} else {
-			dsp_level_select(current_level);
+			dim_enable = 0;
+			dsp_level_select(0);	
 			led_ctl(LED_MODE_GREEN);
 		}
 
     if (debug) {
       if (param[0] >= 1) { 
-				sprintf(text, "Dim is ON.");
+				sprintf(text, "DIM is ON.");
 			} else {
-				sprintf(text, "Dim is OFF.");
+				sprintf(text, "DIM is OFF.");
 			}
       ESP_LOGW(DSP_TAG, "%s", text);
       return get_log_buffer();
@@ -7051,6 +7221,7 @@ char *cli(char *rx_buffer) {
       sprintf(text, "Setting EQ for filter %d at %f Hz.", (int)param[0],
               (double)param[1]);
       ESP_LOGW(UART_TAG, "%s", text);
+			dsp_voice_select(0);
       return get_log_buffer();
     }
 
@@ -7251,12 +7422,12 @@ char *cli(char *rx_buffer) {
 
   // === VOICE: set the voice select //
   } else if (strcmp(cmd, "VOICE") == 0) {
-    ESP_LOGE(UART_TAG, "Err: Deprecated command.");
+    //dsp_voice_select(0);
+		ESP_LOGE(UART_TAG, "Err: Deprecated command.");
 		/*
 		if (reg[0] > 7) {		// No voice modes above 7
 			reg[0] = 7;
 		}
-    dsp_voice_select(reg[0]);
 		*/
 
   // === LMT: Set limiter parameters === //
@@ -7728,7 +7899,7 @@ static void tcp_cli(const int sock) {
     char rx_buffer[128];
     char cmd_buffer[178];
 
-    int n = snprintf(cmd_buffer, sizeof(cmd_buffer), "Barefoot Buffalo/Bison DSP v1.%d SN: FP0%d\r\n", get_dsp_info(5), get_dsp_info(0));
+    int n = snprintf(cmd_buffer, sizeof(cmd_buffer), "Barefoot Cossatot DSP v1.%d SN: %s\r\n", get_dsp_info(5), dev_name);
     if (n > 0) (void)send(sock, cmd_buffer, (size_t)n, 0);
 
     while (1) {
@@ -8153,15 +8324,16 @@ static void uart_init() {
 }
 
 void set_dev_name(char *dev_name, int mn, int sn) {
-	//if (mn == 1035001) {
-		sprintf(dev_name, "LFE%d", sn);
+	if (mn == 1035001) {
+		sprintf(dev_name, "LFE12-%06d", sn);
 	/*} else if (mn == 1035301) {
 		sprintf(dev_name, "MM26X%d", sn);
 	} else if (mn == 1035401) {
 		sprintf(dev_name, "MM27X%d", sn);
+		*/
 	} else {
-		sprintf(dev_name, "FP0%d", sn);
-	}*/
+		sprintf(dev_name, "LFE12-%06d", sn);		// LFE12 is default
+	}
 }
 
 /* =========================================== */
@@ -8373,6 +8545,7 @@ void app_main(void) {
     // Load DSP settings/parameters from NVS
     if (debug) { ESP_LOGI( TAG, "// ---------- Load DSP settings/parameters from NVS ---------- //"); }
     nvs_load_parameters(err);
+		dsp_voice_select(0);
     dsp_level_init(); // Grabs value from level select and writes to DSP
 
     // Enable Audio Output on DSP

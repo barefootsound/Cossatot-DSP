@@ -39,10 +39,10 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for each subdirectory.
-  include("/home/abram/code/barefoot/Cossatot-DSP/build/esp-idf/mbedtls/mbedtls/include/cmake_install.cmake")
-  include("/home/abram/code/barefoot/Cossatot-DSP/build/esp-idf/mbedtls/mbedtls/3rdparty/cmake_install.cmake")
-  include("/home/abram/code/barefoot/Cossatot-DSP/build/esp-idf/mbedtls/mbedtls/library/cmake_install.cmake")
-  include("/home/abram/code/barefoot/Cossatot-DSP/build/esp-idf/mbedtls/mbedtls/pkgconfig/cmake_install.cmake")
+  include("/media/engineering/Electronics/ESP32/Cossatot-DSP/build/esp-idf/mbedtls/mbedtls/include/cmake_install.cmake")
+  include("/media/engineering/Electronics/ESP32/Cossatot-DSP/build/esp-idf/mbedtls/mbedtls/3rdparty/cmake_install.cmake")
+  include("/media/engineering/Electronics/ESP32/Cossatot-DSP/build/esp-idf/mbedtls/mbedtls/library/cmake_install.cmake")
+  include("/media/engineering/Electronics/ESP32/Cossatot-DSP/build/esp-idf/mbedtls/mbedtls/pkgconfig/cmake_install.cmake")
 
 endif()
 

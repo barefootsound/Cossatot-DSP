@@ -1,4 +1,4 @@
-# Install script for directory: /home/abram/code/barefoot/Cossatot-DSP
+# Install script for directory: /media/engineering/Electronics/ESP32/Cossatot-DSP
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -39,7 +39,7 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for each subdirectory.
-  include("/home/abram/code/barefoot/Cossatot-DSP/build/esp-idf/cmake_install.cmake")
+  include("/media/engineering/Electronics/ESP32/Cossatot-DSP/build/esp-idf/cmake_install.cmake")
 
 endif()
 
@@ -58,6 +58,6 @@ endif()
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
-  file(WRITE "/home/abram/code/barefoot/Cossatot-DSP/build/${CMAKE_INSTALL_MANIFEST}"
+  file(WRITE "/media/engineering/Electronics/ESP32/Cossatot-DSP/build/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()

@@ -1,4 +1,4 @@
-/* * Data converted from /home/abram/code/barefoot/Cossatot-DSP/build/esp-idf/mbedtls/x509_crt_bundle
+/* * Data converted from /media/engineering/Electronics/ESP32/Cossatot-DSP/build/esp-idf/mbedtls/x509_crt_bundle
  */
 .data
 .section .rodata.embedded

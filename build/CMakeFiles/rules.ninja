@@ -1576,7 +1576,7 @@ rule C_STATIC_LIBRARY_LINKER____idf_main_
 # Rule for re-running cmake.
 
 rule RERUN_CMAKE
-  command = /usr/bin/cmake --regenerate-during-build -S/home/abram/code/barefoot/Cossatot-DSP -B/home/abram/code/barefoot/Cossatot-DSP/build
+  command = /usr/bin/cmake --regenerate-during-build -S/media/engineering/Electronics/ESP32/Cossatot-DSP -B/media/engineering/Electronics/ESP32/Cossatot-DSP/build
   description = Re-running CMake...
   generator = 1
 
