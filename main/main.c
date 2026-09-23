@@ -83,7 +83,7 @@ static const char *TAG = "MAIN";
 #define I2C_MASTER_RX_BUF_DISABLE 0 /*!< I2C master doesn't need buffer */
 
 // ADAU1701 Parameters
-#define DSP_PROG_VER 26081801			// DSP Program compilation date + build number
+#define DSP_PROG_VER 26092202			// DSP Program compilation date + build number
 #define I2C_ADAU1701_WRITE 0x68
 #define I2C_ADAU1701_READ 0x69
 #define I2C_EEPROM_WRITE 0xA0
@@ -1040,7 +1040,7 @@ static esp_err_t i2c_dsp_filter_write(i2c_port_t i2c_num, uint16_t subaddr, int 
     }
   } else {
     if (debug) {
-      ESP_LOGE(DSP_TAG, "WR ERR Addr: 0x%x Value: 0x%x", (int) subaddr, (int) value[0]);
+      //ESP_LOGE(DSP_TAG, "WR ERR Addr: 0x%x Value: 0x%x", (int) subaddr, (int) value[0]);
     }
   }
 
@@ -7287,8 +7287,8 @@ char *cli(char *rx_buffer) {
 
   // ==== LFE: Filter adjust ==== //
   } else if (strcmp(cmd, "LFE") == 0) {
-    if (debug && !lock) {
-			write_dsp_lfe_filter((int)param[0], (double)param[1]);
+		write_dsp_lfe_filter((int)param[0], (double)param[1]);
+    if (debug) {
       sprintf(text, "Setting %d LFE filter(s) at %f Hz.", (int)param[0], (double)param[1]);
       ESP_LOGW(UART_TAG, "%s", text);
       return get_log_buffer();
@@ -7296,8 +7296,8 @@ char *cli(char *rx_buffer) {
 
   // ==== MEME: FLAT Adjust filter ==== //
   } else if (strcmp(cmd, "BST") == 0) {
-    if (debug && !lock) {
-      write_dsp_bst_filter((double)param[0]);
+    write_dsp_bst_filter((double)param[0]);
+    if (debug) {
       sprintf(text, "Setting BST filter at %f Hz.", (double)param[0]);
       ESP_LOGW(UART_TAG, "%s", text);
       return get_log_buffer();
