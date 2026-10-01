@@ -1,10 +1,10 @@
 /*--------------------------------------------------------------------------
 Program: Cossatot DSP Firmware (LFE Gen2 @ 96 kHz)
-Version: v1.0.260727
+Version: v1.0.260923
 Purpose: ESP32 Firmware for use with ADAU1701 DSP.
 
 Author: Abram Morphew
-Date: 2026.02.06
+Date: 2026.09.23
 ----------------------------------------------------------------------------*/
 #include "bt_app_av.h"
 #include "bt_app_core.h"
@@ -15,7 +15,6 @@ Date: 2026.02.06
 #include "driver/ledc.h"
 #include "driver/uart.h"
 #include "cossatot_rev1a.h"
-//#include "sigma/cossatot-rev1a_IC_1.h"
 #include "sigma/cossatot-rev1a_IC_1_PARAM.h"
 #include "esp_bt.h"
 #include "esp_bt_device.h"
@@ -50,7 +49,6 @@ Date: 2026.02.06
 #include "time.h"
 #include "mbedtls/sha256.h"
 #include "cJSON.h"
-//#include "optime.h"
 #include <lwip/netdb.h>
 #include <math.h>
 #include <stdarg.h>
@@ -78,12 +76,12 @@ static const char *TAG = "MAIN";
 #define I2C_MASTER_SCL_IO 19        /*!< gpio number for I2C master clock */
 #define I2C_MASTER_SDA_IO 18        /*!< gpio number for I2C master data  */
 #define I2C_MASTER_NUM 1            /*!< I2C port number for master dev */
-#define I2C_MASTER_FREQ_HZ 100000   /*!< I2C master clock frequency */
+#define I2C_MASTER_FREQ_HZ 400000   /*!< I2C master clock frequency */
 #define I2C_MASTER_TX_BUF_DISABLE 0 /*!< I2C master doesn't need buffer */
 #define I2C_MASTER_RX_BUF_DISABLE 0 /*!< I2C master doesn't need buffer */
 
 // ADAU1701 Parameters
-#define DSP_PROG_VER 26092202			// DSP Program compilation date + build number
+#define DSP_PROG_VER 26092305			// DSP Program compilation date + release number
 #define I2C_ADAU1701_WRITE 0x68
 #define I2C_ADAU1701_READ 0x69
 #define I2C_EEPROM_WRITE 0xA0
@@ -6668,7 +6666,7 @@ void barefoot_logo(void) {
   uart_write_bytes(EX_UART_NUM,
                    (const char *)" __ Cossatot "
                                  "DSP __________________________________________"
-                                 "__________________________________________\n\r",
+                                 "________________________________________\n\r",
                    101);
   uart_write_bytes(EX_UART_NUM, (const char *)"\n\r", 4);
   uart_write_bytes(EX_UART_NUM, (const char *)"\n\r", 4);
